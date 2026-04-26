@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIFE QUEST — HEMANT</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --border: #1e1e1e;
+    --gold: #d4a847;
+    --gold-dim: #8a6c2a;
+    --red: #e84040;
+    --green: #3ddc84;
+    --blue: #4a9eff;
+    --purple: #a855f7;
+    --text: #e8e8e0;
+    --muted: #555;
+    --xp-bar: #1a1a1a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0; opacity: 0.6;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+    position: relative; z-index: 1;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 48px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .title-block h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 10vw, 80px);
+    letter-spacing: 4px;
+    color: var(--gold);
+    line-height: 0.9;
+    text-shadow: 0 0 40px rgba(212,168,71,0.3);
+  }
+
+  .title-block .sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 6px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .player-card {
+    text-align: right;
+  }
+
+  .player-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: var(--text);
+  }
+
+  .player-level {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+
+  .xp-track {
+    width: 180px;
+    height: 4px;
+    background: var(--xp-bar);
+    border-radius: 2px;
+    margin-left: auto;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .xp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+    border-radius: 2px;
+    width: 0%;
+    transition: width 1.4s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .xp-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    margin-top: 4px;
+    text-align: right;
+  }
+
+  /* TIMELINE */
+  .timeline {
+    position: relative;
+    padding-left: 32px;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 8px; top: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, var(--gold) 0%, var(--border) 60%, transparent 100%);
+  }
+
+  /* QUEST CARD */
+  .quest {
+    position: relative;
+    margin-bottom: 32px;
+    opacity: 0;
+    transform: translateX(-20px);
+    animation: slideIn 0.5s ease forwards;
+  }
+
+  .quest:nth-child(1) { animation-delay: 0.1s; }
+  .quest:nth-child(2) { animation-delay: 0.25s; }
+  .quest:nth-child(3) { animation-delay: 0.4s; }
+  .quest:nth-child(4) { animation-delay: 0.55s; }
+
+  @keyframes slideIn {
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* TIMELINE DOT */
+  .quest::before {
+    content: '';
+    position: absolute;
+    left: -28px;
+    top: 22px;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--gold);
+    background: var(--bg);
+    transition: all 0.3s;
+  }
+
+  .quest.active::before { background: var(--gold); box-shadow: 0 0 12px var(--gold); }
+  .quest.completed::before { background: var(--green); border-color: var(--green); box-shadow: 0 0 10px var(--green); }
+
+  .quest-inner {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 24px;
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .quest-inner::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--quest-color, var(--gold));
+    opacity: 0.8;
+  }
+
+  .quest-inner:hover {
+    border-color: var(--quest-color, var(--gold));
+    transform: translateX(3px);
+  }
+
+  .quest.active .quest-inner {
+    border-color: var(--quest-color, var(--gold));
+    box-shadow: 0 0 0 1px var(--quest-color, var(--gold)), inset 0 0 30px rgba(255,255,255,0.01);
+  }
+
+  .quest-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    gap: 12px;
+  }
+
+  .quest-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .quest-icon {
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  .quest-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .quest-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 2px;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .quest-badges {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 1px;
+    padding: 3px 7px;
+    border-radius: 2px;
+    text-transform: uppercase;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+
+  .badge-timeline {
+    color: var(--quest-color);
+    border-color: var(--quest-color);
+    opacity: 0.7;
+  }
+
+  .badge-xp {
+    color: var(--gold);
+    border-color: var(--gold-dim);
+  }
+
+  .badge-status-active {
+    color: var(--green);
+    border-color: var(--green);
+    background: rgba(61,220,132,0.08);
+  }
+
+  .badge-status-locked {
+    color: var(--muted);
+    border-color: #2a2a2a;
+  }
+
+  .badge-status-upcoming {
+    color: var(--blue);
+    border-color: var(--blue);
+    opacity: 0.7;
+  }
+
+  /* PROGRESS BAR */
+  .quest-progress {
+    margin: 12px 0 14px;
+  }
+
+  .progress-top {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+  }
+
+  .progress-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .progress-pct {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--quest-color);
+  }
+
+  .progress-bar {
+    height: 3px;
+    background: var(--xp-bar);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--quest-color);
+    width: 0%;
+    transition: width 1.6s cubic-bezier(0.23, 1, 0.32, 1);
+    box-shadow: 0 0 6px var(--quest-color);
+  }
+
+  /* MISSIONS LIST */
+  .missions {
+    display: none;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .missions.open { display: block; }
+
+  .mission-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #161616;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+
+  .mission-item:last-child { border-bottom: none; }
+
+  .mission-check {
+    width: 14px; height: 14px;
+    border: 1px solid var(--muted);
+    border-radius: 2px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    font-size: 9px;
+  }
+
+  .mission-item.done .mission-check {
+    background: var(--quest-color);
+    border-color: var(--quest-color);
+    color: #000;
+  }
+
+  .mission-item.done .mission-text {
+    color: var(--muted);
+    text-decoration: line-through;
+    text-decoration-color: #333;
+  }
+
+  .mission-text {
+    font-size: 13px;
+    color: #aaa;
+    line-height: 1.5;
+    transition: color 0.2s;
+  }
+
+  .mission-item:hover .mission-text { color: var(--text); }
+
+  .mission-xp {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--gold-dim);
+    margin-left: auto;
+    flex-shrink: 0;
+    margin-top: 3px;
+  }
+
+  /* EXPAND HINT */
+  .expand-hint {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  .expand-arrow {
+    transition: transform 0.25s;
+    font-size: 8px;
+  }
+
+  .quest-inner.expanded .expand-arrow { transform: rotate(90deg); }
+
+  /* XP POPUP */
+  .xp-popup {
+    position: fixed;
+    pointer-events: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-shadow: 0 0 20px var(--gold);
+    opacity: 0;
+    transform: translateY(0);
+    transition: none;
+    z-index: 100;
+  }
+
+  .xp-popup.animate {
+    animation: xpFloat 1.2s ease-out forwards;
+  }
+
+  @keyframes xpFloat {
+    0% { opacity: 1; transform: translateY(0); }
+    60% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-60px); }
+  }
+
+  /* STATS ROW */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 40px;
+    opacity: 0;
+    animation: slideIn 0.5s ease 0.05s forwards;
+  }
+
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .stat-lbl {
+    font-family: 'Space Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* TOTAL XP */
+  #total-xp { color: var(--gold); }
+
+  /* SECTION LABEL */
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 4px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    opacity: 0;
+    animation: slideIn 0.5s ease 0.08s forwards;
+  }
+
+  /* SCROLL */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  @media (max-width: 600px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .quest-badges { display: none; }
+    .header { flex-direction: column; align-items: flex-start; gap: 16px; }
+    .player-card { text-align: left; }
+    .xp-track { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div id="xp-popup" class="xp-popup"></div>
+
+<div class="container">
+
+  <div class="header">
+    <div class="title-block">
+      <h1>LIFE<br>QUEST</h1>
+      <div class="sub">Season 1 — Apr 2026</div>
+    </div>
+    <div class="player-card">
+      <div class="player-level" id="level-label">LVL 1 — RECRUIT</div>
+      <div class="player-name">HEMANT</div>
+      <div class="xp-track"><div class="xp-fill" id="xp-fill"></div></div>
+      <div class="xp-label" id="xp-label">0 / 1000 XP</div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-val" id="total-xp">0</div>
+      <div class="stat-lbl">Total XP</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="tasks-done">0</div>
+      <div class="stat-lbl">Tasks Done</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="quests-active">0</div>
+      <div class="stat-lbl">Quests Active</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="completion-pct">0%</div>
+      <div class="stat-lbl">Overall %</div>
+    </div>
+  </div>
+
+  <div class="section-label">▸ Active Questlog — 4 Quests</div>
+
+  <div class="timeline" id="timeline"></div>
+
+</div>
+
+<script>
+const QUESTS = [
+  {
+    id: 'career',
+    icon: '⚔️',
+    title: 'CAREER STRIKE',
+    sub: 'QUEST 01',
+    timeline: 'Now → Jul 2026',
+    duration: '3 months',
+    color: '#d4a847',
+    status: 'active',
+    xpTotal: 400,
+    missions: [
+      { text: 'Define target roles — what exactly you want (startup ops, GTM, BD, founding team)', xp: 20 },
+      { text: 'Build a tight 1-page resume focused on Star Work + BrownRice', xp: 30 },
+      { text: 'Cold outreach list — 50 founders/hiring managers you want to work for', xp: 25 },
+      { text: 'Write 3 cold email variants. A/B test them', xp: 30 },
+      { text: 'Push 20 applications/week via LinkedIn, Twitter DMs, referrals', xp: 40 },
+      { text: 'Lock 5 interviews minimum by week 4', xp: 50 },
+      { text: 'Prep: 3 key stories from your experience (STAR format)', xp: 20 },
+      { text: 'Offer / internship accepted — MISSION COMPLETE', xp: 185 },
+    ]
+  },
+  {
+    id: 'hair',
+    icon: '✂️',
+    title: 'THE LOOK',
+    sub: 'QUEST 02',
+    timeline: 'Now → Mid-Jun 2026',
+    duration: '1.5 months',
+    color: '#a855f7',
+    status: 'active',
+    xpTotal: 150,
+    missions: [
+      { text: 'Identify your face shape (square, oval, round, heart)', xp: 10 },
+      { text: 'Research 5–7 reference hairstyles that work for your face', xp: 20 },
+      { text: 'Test haircut #1 — experiment, get feedback', xp: 30 },
+      { text: 'Figure out the right product (wax, clay, pomade) + your routine', xp: 20 },
+      { text: 'Stick with the winning style for 3 weeks consistently', xp: 30 },
+      { text: 'Final look locked — signature style defined', xp: 40 },
+    ]
+  },
+  {
+    id: 'body',
+    icon: '🏋️',
+    title: 'BODY BUILD',
+    sub: 'QUEST 03',
+    timeline: 'Now → Oct 2026',
+    duration: '6 months',
+    color: '#e84040',
+    status: 'active',
+    xpTotal: 350,
+    missions: [
+      { text: 'Get baseline — weight, photos, strength numbers (bench/squat/deadlift)', xp: 15 },
+      { text: 'Pick a program: PPL, 5/3/1, or Upper/Lower (stick to ONE)', xp: 20 },
+      { text: 'Train consistently 4x/week for first month — zero excuses', xp: 50 },
+      { text: 'Month 2: dial in protein intake (target 1.6–2g per kg bodyweight)', xp: 30 },
+      { text: 'Month 3: reassess, adjust, progressive overload check', xp: 40 },
+      { text: 'Month 4–5: advanced techniques — drop sets, supersets', xp: 50 },
+      { text: 'Month 6: visible shape difference in photos vs baseline', xp: 60 },
+      { text: 'Badminton conditioning: 3x/week maintained throughout', xp: 85 },
+    ]
+  },
+  {
+    id: 'food',
+    icon: '🍱',
+    title: 'FOOD OS',
+    sub: 'QUEST 04',
+    timeline: 'Apr 2027',
+    duration: '1 month',
+    color: '#3ddc84',
+    status: 'upcoming',
+    xpTotal: 100,
+    missions: [
+      { text: 'Track everything eaten for 1 week — full honesty', xp: 10 },
+      { text: 'Identify 3 problem areas (junk, skipping meals, poor protein)', xp: 15 },
+      { text: 'Design a simple meal structure that actually works in Bangalore life', xp: 25 },
+      { text: 'Meal prep experiment — batch cook once, see if it holds', xp: 20 },
+      { text: 'Sustainable system locked in, no willpower required', xp: 30 },
+    ]
+  }
+];
+
+const LEVEL_THRESHOLDS = [0, 100, 250, 500, 800, 1200];
+const LEVEL_NAMES = ['RECRUIT', 'OPERATOR', 'SPECIALIST', 'VETERAN', 'ELITE', 'LEGEND'];
+
+let state = JSON.parse(localStorage.getItem('lq_state') || '{}');
+
+// init state
+QUESTS.forEach(q => {
+  if (!state[q.id]) state[q.id] = { done: [] };
+});
+
+function save() {
+  localStorage.setItem('lq_state', JSON.stringify(state));
+}
+
+function getTotalXP() {
+  let xp = 0;
+  QUESTS.forEach(q => {
+    state[q.id].done.forEach(idx => {
+      xp += q.missions[idx]?.xp || 0;
+    });
+  });
+  return xp;
+}
+
+function getLevel(xp) {
+  let level = 0;
+  for (let i = 0; i < LEVEL_THRESHOLDS.length; i++) {
+    if (xp >= LEVEL_THRESHOLDS[i]) level = i;
+  }
+  return level;
+}
+
+function getQuestProgress(q) {
+  const done = state[q.id].done.length;
+  const total = q.missions.length;
+  return total === 0 ? 0 : Math.round((done / total) * 100);
+}
+
+function getTotalTasksDone() {
+  let d = 0;
+  QUESTS.forEach(q => d += state[q.id].done.length);
+  return d;
+}
+
+function getTotalTasks() {
+  let t = 0;
+  QUESTS.forEach(q => t += q.missions.length);
+  return t;
+}
+
+function updateStats() {
+  const xp = getTotalXP();
+  const level = getLevel(xp);
+  const nextLevel = LEVEL_THRESHOLDS[Math.min(level + 1, LEVEL_THRESHOLDS.length - 1)];
+  const prevLevel = LEVEL_THRESHOLDS[level];
+  const pct = nextLevel === prevLevel ? 100 : Math.round(((xp - prevLevel) / (nextLevel - prevLevel)) * 100);
+
+  document.getElementById('total-xp').textContent = xp;
+  document.getElementById('xp-fill').style.width = pct + '%';
+  document.getElementById('xp-label').textContent = `${xp} / ${nextLevel} XP`;
+  document.getElementById('level-label').textContent = `LVL ${level + 1} — ${LEVEL_NAMES[level]}`;
+
+  const done = getTotalTasksDone();
+  const total = getTotalTasks();
+  document.getElementById('tasks-done').textContent = done;
+  document.getElementById('quests-active').textContent = QUESTS.filter(q => q.status === 'active').length;
+  document.getElementById('completion-pct').textContent = total === 0 ? '0%' : Math.round((done / total) * 100) + '%';
+
+  // Update quest progress bars
+  QUESTS.forEach(q => {
+    const bar = document.getElementById('pfill-' + q.id);
+    const pctEl = document.getElementById('ppct-' + q.id);
+    if (bar) {
+      const p = getQuestProgress(q);
+      bar.style.width = p + '%';
+      if (pctEl) pctEl.textContent = p + '%';
+    }
+  });
+}
+
+function showXPPopup(amount, event) {
+  const popup = document.getElementById('xp-popup');
+  const x = event ? event.clientX : window.innerWidth / 2;
+  const y = event ? event.clientY : window.innerHeight / 2;
+  popup.style.left = (x - 20) + 'px';
+  popup.style.top = (y - 20) + 'px';
+  popup.textContent = '+' + amount + ' XP';
+  popup.classList.remove('animate');
+  void popup.offsetWidth;
+  popup.classList.add('animate');
+}
+
+function toggleMission(questId, idx, event) {
+  const q = QUESTS.find(q => q.id === questId);
+  if (!q || q.status === 'upcoming') return;
+
+  const done = state[questId].done;
+  const alreadyDone = done.includes(idx);
+
+  if (alreadyDone) {
+    state[questId].done = done.filter(i => i !== idx);
+  } else {
+    state[questId].done.push(idx);
+    showXPPopup(q.missions[idx].xp, event);
+  }
+
+  save();
+  renderMissions(questId);
+  updateStats();
+}
+
+function renderMissions(questId) {
+  const q = QUESTS.find(q => q.id === questId);
+  const container = document.getElementById('missions-' + questId);
+  if (!container) return;
+  container.innerHTML = '';
+
+  q.missions.forEach((m, idx) => {
+    const done = state[questId].done.includes(idx);
+    const item = document.createElement('div');
+    item.className = 'mission-item' + (done ? ' done' : '');
+    item.style.setProperty('--quest-color', q.color);
+    item.innerHTML = `
+      <div class="mission-check">${done ? '✓' : ''}</div>
+      <div class="mission-text">${m.text}</div>
+      <div class="mission-xp">+${m.xp}</div>
+    `;
+    item.addEventListener('click', (e) => toggleMission(questId, idx, e));
+    container.appendChild(item);
+  });
+}
+
+function toggleExpand(questId) {
+  const inner = document.getElementById('inner-' + questId);
+  const missions = document.getElementById('missions-' + questId);
+  if (!inner || !missions) return;
+
+  const isOpen = missions.classList.contains('open');
+  missions.classList.toggle('open', !isOpen);
+  inner.classList.toggle('expanded', !isOpen);
+}
+
+function render() {
+  const timeline = document.getElementById('timeline');
+  timeline.innerHTML = '';
+
+  QUESTS.forEach(q => {
+    const pct = getQuestProgress(q);
+    const isActive = q.status === 'active';
+    const isCompleted = pct === 100;
+
+    const questEl = document.createElement('div');
+    questEl.className = `quest ${isCompleted ? 'completed' : isActive ? 'active' : ''}`;
+    questEl.style.setProperty('--quest-color', q.color);
+
+    const statusBadge = isCompleted
+      ? `<span class="badge badge-status-active">✓ COMPLETE</span>`
+      : isActive
+        ? `<span class="badge badge-status-active">● ACTIVE</span>`
+        : `<span class="badge badge-status-upcoming">⧗ UPCOMING</span>`;
+
+    const lockedHint = !isActive ? `<div style="font-family:'Space Mono',monospace;font-size:9px;color:#333;letter-spacing:2px;margin-top:8px;text-transform:uppercase;">🔒 Unlocks ${q.timeline.split('→')[0].trim()}</div>` : '';
+
+    questEl.innerHTML = `
+      <div class="quest-inner" id="inner-${q.id}" onclick="toggleExpand('${q.id}')">
+        <div class="quest-header">
+          <div class="quest-meta">
+            <span class="quest-icon">${q.icon}</span>
+            <div>
+              <div class="quest-num">${q.sub} · ${q.duration}</div>
+              <div class="quest-title">${q.title}</div>
+            </div>
+          </div>
+          <div class="quest-badges">
+            <span class="badge badge-timeline" style="--quest-color:${q.color}">${q.timeline}</span>
+            <span class="badge badge-xp">${q.xpTotal} XP</span>
+            ${statusBadge}
+          </div>
+        </div>
+        <div class="quest-progress">
+          <div class="progress-top">
+            <span class="progress-label">Progress</span>
+            <span class="progress-pct" id="ppct-${q.id}" style="color:${q.color}">${pct}%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="pfill-${q.id}" style="background:${q.color};box-shadow:0 0 6px ${q.color};width:${pct}%"></div>
+          </div>
+        </div>
+        ${lockedHint}
+        <div class="missions open" id="missions-${q.id}"></div>
+        <div class="expand-hint">
+          <span class="expand-arrow">▶</span>
+          <span>tap to toggle missions</span>
+        </div>
+      </div>
+    `;
+
+    timeline.appendChild(questEl);
+    renderMissions(q.id);
+
+    // start collapsed except first
+    if (q.id !== 'career') {
+      const missions = document.getElementById('missions-' + q.id);
+      const inner = document.getElementById('inner-' + q.id);
+      if (missions) missions.classList.remove('open');
+      if (inner) inner.classList.remove('expanded');
+    } else {
+      document.getElementById('inner-' + q.id)?.classList.add('expanded');
+    }
+  });
+
+  // trigger progress bar animation after render
+  setTimeout(() => {
+    QUESTS.forEach(q => {
+      const bar = document.getElementById('pfill-' + q.id);
+      if (bar) {
+        const p = getQuestProgress(q);
+        bar.style.width = p + '%';
+      }
+    });
+  }, 100);
+}
+
+render();
+updateStats();
+</script>
+</body>
+</html>
